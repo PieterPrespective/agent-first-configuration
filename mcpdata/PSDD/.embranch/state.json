@@ -3,7 +3,7 @@
   "dolt": {
     "remote_url": "https://doltremoteapi.dolthub.com/pieter-prespective/pafc-dev-diary",
     "default_branch": "main",
-    "current_commit": "g4fu9folr2ciikts3arci1jb439g9fot",
+    "current_commit": "v07em6tuvs753pgldgdsdhkjfsuflo0a",
     "current_branch": "PAFC-PWS"
   },
   "git_mapping": {
@@ -20,6 +20,6 @@
     ],
     "excluded": []
   },
-  "updated_at": "2026-02-06T14:08:40.6600727Z",
+  "updated_at": "2026-02-06T15:20:10.0553846Z",
   "updated_by": "ManifestSetRemoteTool"
 }

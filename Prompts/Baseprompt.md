@@ -4,7 +4,7 @@
 | Variable         | Value  | Notes                                          |
 | ---------------- | ------ | ---------------------------------------------- |
 | ProjectNamespace | ELOM | Elsa subsidy project; Default namespace for issues in this project |
-| IssueID          | {ISSUE-ID}  | Current issue being worked on              |
+| IssueID          | {ISSUE-ID}  | Current issue being worked on — set by /issue-plan or manually |
 
 This project is setup to develop various agents and skills to manage our development environment and activities
 
@@ -100,6 +100,14 @@ issue_id: {ISSUE-ID}
 		- (Optionally) the system instance being worked on
    - If we're not on any specific custom branch (e.g. 'main') request the user to specify it (suggest a formatting based on the 3 indentifiers above)
    - Don't directly work on the main branch, unless explicitly specified by the user
+0.5. **Create Activity Plan** (for new activities only — skip if resuming):
+   - `/issue-plan {rough description of what needs to be done}`
+   - Or: `/issue-plan path/to/outline.md` if a detailed outline exists
+   - This resolves an issueID (new Jira issue, existing issue, or custom ID)
+   - Creates plan documents in `Prompts/{issueID}/`
+   - Sets the IssueID for this session
+   - Automatically creates registry entry and plan diary entry
+   - **If resuming work:** set IssueID manually and skip to step 1
 1. **Check Knowledge Agent** for relevant context:
    - `/knowledge what do we know about {topic related to current issue}?`
 2. **Check Dev Diary** for previous work on this or related issues:
@@ -119,6 +127,12 @@ issue_id: {ISSUE-ID}
    - `/devdiary ASSIGNMENT: Create Diary Entry\nissue_id: {IssueID}\nentry_type: challenge\ncontent: {problem, attempts, solution}`
 8. **Log learnings immediately:**
    - `/devdiary ASSIGNMENT: Create Diary Entry\nissue_id: {IssueID}\nentry_type: learning\ncontent: {insight or technique discovered}`
+8.5. **Track discovered issues** (when applicable):
+    - If you discover an issue not directly related to current work:
+    - `/issue-track {description of the issue}`
+    - For Jira issues: creates a new task in the same project with context
+    - For custom issues: appends to `Prompts/{issueID}/new_issues.md`
+    - Automatically logs an `issue` entry to the Dev Diary
 
 ### When Completing Work
 9. **c# project validation:**
@@ -126,6 +140,12 @@ issue_id: {ISSUE-ID}
 	
 10. **Log final work summary:**
     - `/devdiary ASSIGNMENT: Create Diary Entry\nissue_id: {IssueID}\nentry_type: work\ncontent: {final summary of changes}`
+10.5. **Complete activity and generate report:**
+      - `/issue-complete {issueID}`
+      - Creates completion report in `Prompts/{issueID}/completion.md`
+      - Reports new issues created during work
+      - For Jira issues: adds completion comment and optionally transitions to Done
+      - Review the report before proceeding to learnings offload
 11. **Offload learnings to Knowledge Agent:**
     - `/devdiary ASSIGNMENT: Get Learnings for Offload\nissue_id: {IssueID}`
     - Review the returned learnings

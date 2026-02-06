@@ -1,0 +1,25 @@
+- Please create a plan for an issue management sub-agent (Although - to be able to use it with tasks setting it up as skill is most likely better)
+- This agent should be able to:
+	- Create an (outline for) Assignment or Research Plan
+		- As input the user/main agent will get a rough outline of what the plan needs to entail, arguably this could also be a document (generally .md file) somewhere on the filesystem
+		- Before starting - always try reading in 'Prompts/BasePrompt.md' for guidelines to logging in that project specifically - if the file is not found; report this to the user
+		- Activities (Assignments, Researches and Plans) must have an 'issueID' (so we can create a corresponding log in PSDD to track what we've been doing) - When starting work the agent should request what issueID to use:
+			- Jira Issue ID - The agent should ask if it should create a new (sub)-task in a given Jira project, and/or if it should use a (sub)-task that already exists
+				- To function - this agent should have access to the Jira skill
+				- New jira issues should always be allocated to a project specific component - make sure to list the projects' options and allow the user to chose more than 1
+			- Custom Issue ID - any alternate ID (stirng) could also be user input
+		- Based on the 'issueID' - create a folder within the project 'Prompts/{issueID}' - inside this folder write the .md files that outline the plan for later execution
+	- Keep track of new issues that occur while working on an assignment
+		- At any given moment the main agent may recognize an issue not directly related to his current work - at this point he should be able to record this new issue
+			- Add a clear description on the context of the issue, the current issue id, and the git branch/commit they were identified on
+			- When working on a Jira issue:
+				- the IssueManagement agent should create a new task 'next to' the task he is currently working on (i.e. same jira space)
+			- When working on a custom issue:
+				- Log all issues within 'Prompts/{issueID}' folder in an .md file 'new_issues.md'
+	- After Activity completion
+		- Report to the user what 'new' related issues were created during execution
+		- Mark the issue complete - indicate GIT branch, commit
+		- Jira Issue ID
+			- Generally after the result is git commit and pushed, but the user may force this regardless
+- Please include in the plan how the 'BasePrompt.md' should be updated to include usage of this agent automatically in the flow
+- Please review the resulting plan - be brutally honest - should this agents responsibility vertical be wider? (e.g. include responsibility for GIT commits and pushes) or should it be split in several agents?
