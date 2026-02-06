@@ -3,7 +3,7 @@
   "dolt": {
     "remote_url": "https://doltremoteapi.dolthub.com/pieter-prespective/pafc-knowledge",
     "default_branch": "main",
-    "current_commit": "90ir3409csl6g981lihq9cvqnnhob5i1",
+    "current_commit": "u9v9ri72jcvehppkggjq2gud4evckg4m",
     "current_branch": "PAFC-PWS"
   },
   "git_mapping": {
@@ -20,6 +20,6 @@
     ],
     "excluded": []
   },
-  "updated_at": "2026-02-06T13:07:02.4100496Z",
+  "updated_at": "2026-02-06T14:09:05.2395941Z",
   "updated_by": "ManifestSetRemoteTool"
 }

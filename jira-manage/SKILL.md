@@ -108,11 +108,24 @@ jira-w issue edit <ISSUE-KEY> --component "<ComponentName>" --no-input
 
 ## Error Handling
 
-- Non-zero exit codes indicate failure — check stderr
-- If stderr contains "401 Unauthorized": tell the user their token may have expired
-- If stderr contains "not valid" for a component: list valid components from `.jira-config.md`
-- If `jira-w` reports "token file not found": tell the user to run the setup procedure
-- Never retry auth-related failures silently
+Non-zero exit codes indicate failure — always check stderr. Match against these patterns:
+
+| Stderr pattern | Cause | Action |
+|----------------|-------|--------|
+| `401 Unauthorized` | Token expired/invalid | Tell user to regenerate token. **Never retry.** |
+| `403 Forbidden` | Insufficient permissions | Tell user their account lacks this permission. |
+| `429` or `rate limit` | API rate-limited | Wait 1-2 minutes before retrying. |
+| `token file not found` | Missing credential file | Direct user to setup procedure. |
+| `Component name` + `not valid` | Bad component | List valid components via `jira-w --components <KEY>`. |
+| `Issue type` + `not valid` | Wrong type string | Check case: `Sub-task` not `Subtask`. |
+| `Project` + `does not exist` | Bad project key | Verify key in `.jira-config.md`. |
+| `timeout` / `connection refused` | Network failure | Report to user, do not retry. |
+
+**Rules:**
+- Never retry auth (401) or permission (403) failures
+- For validation errors, provide correct values immediately
+- For rate limits, wait and retry once — escalate on second failure
+- For network errors, report once and stop
 
 ## Output Guidelines
 

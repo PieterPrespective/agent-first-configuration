@@ -181,10 +181,17 @@ to `.jira-config.md` only when the API call fails (offline, rate-limited, etc.).
 
 ## Exit Codes & Error Patterns
 
-| Pattern in stderr | Meaning | Action |
-|-------------------|---------|--------|
-| "401 Unauthorized" | Token expired or invalid | Tell user to regenerate token |
-| "Component name '...' is not valid" | Bad component | List valid ones from config |
-| "Issue type '...' is not valid" | Wrong type string | Check case: `Sub-task` not `Subtask` |
-| "token file not found" | Wrapper can't find credential file | Tell user to run setup |
-| "Project '...' does not exist" | Bad project key | Check `.jira-config.md` |
+| Pattern in stderr | Meaning | Action | Retryable? |
+|-------------------|---------|--------|------------|
+| `401 Unauthorized` | Token expired or invalid | Tell user to regenerate token | No |
+| `403 Forbidden` | Insufficient Jira permissions | Tell user to check account permissions | No |
+| `429` or `rate limit` | API rate-limited by Atlassian | Wait 1-2 minutes, retry once | Yes (after wait) |
+| `Component name '...' is not valid` | Bad component name | Run `jira-w --components <KEY>` and list valid options | No (fix input) |
+| `Issue type '...' is not valid` | Wrong type string | Check case: `Sub-task` not `Subtask` | No (fix input) |
+| `token file not found` | Wrapper can't find credential file | Tell user to run setup | No |
+| `Project '...' does not exist` | Bad project key | Check `.jira-config.md` for valid keys | No (fix input) |
+| `Could not find issue` | Invalid issue key | Ask user to verify issue key | No (fix input) |
+| `timeout` or `ETIMEDOUT` | Network timeout | Check connectivity, do not auto-retry | No |
+| `connection refused` or `ECONNRESET` | Network failure | Check connectivity, do not auto-retry | No |
+| `jira-cli config not found` | jira-cli not initialized | Tell user to run `jira init` | No |
+| `Could not parse 'server'` | Corrupt jira-cli config | Tell user to re-run `jira init` | No |

@@ -4,10 +4,10 @@ Search for Jira issues using natural language or JQL.
 
 ## Instructions
 
-Use the `jira` subagent to search Jira based on: $ARGUMENTS
+Use the `jira-reader` subagent (lightweight, read-only) to search Jira based on: $ARGUMENTS
 
 Steps:
-1. Dispatch to the `jira` subagent
+1. Dispatch to the `jira-reader` subagent
 2. The subagent translates the natural language query to JQL (or uses raw JQL if provided)
 3. Execute `jira-w issue list` with the constructed query
 4. Return a compact formatted summary of matching issues (max 15 unless asked for more)

@@ -77,16 +77,17 @@ if not !CURL_EXIT!==0 (
 )
 
 REM Check for API error responses (e.g. 404 for invalid project)
+REM Note: must check array type BEFORE errorMessages, because PowerShell evaluates
+REM $array.errorMessages as @($null,$null,...) which is truthy for arrays with 2+ elements.
 powershell -NoProfile -Command ^
     "$json = Get-Content '%TEMP%\jira-components-response.json' -Raw; " ^
     "try { " ^
     "  $obj = $json | ConvertFrom-Json; " ^
-    "  if ($obj.errorMessages) { " ^
-    "    $obj.errorMessages | ForEach-Object { [Console]::Error.WriteLine(\"ERROR: $_\") }; " ^
-    "    exit 1 " ^
-    "  }; " ^
     "  if ($obj -is [array]) { " ^
     "    $obj | ForEach-Object { Write-Output $_.name } " ^
+    "  } elseif ($obj.errorMessages -and $obj.errorMessages.Count -gt 0) { " ^
+    "    $obj.errorMessages | ForEach-Object { [Console]::Error.WriteLine(\"ERROR: $_\") }; " ^
+    "    exit 1 " ^
     "  } elseif ($obj.name) { " ^
     "    Write-Output $obj.name " ^
     "  } " ^

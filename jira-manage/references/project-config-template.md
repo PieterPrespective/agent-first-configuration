@@ -8,16 +8,26 @@ This file contains NO credentials — it is safe to commit to version control.
 
 ## Projects
 
-| Key | Name | Default Issue Type |
-|-----|------|--------------------|
-| PROJ | My Project | Task |
+List all Jira projects this workspace interacts with. The **first project** in the table
+is the default when no project key is specified by the user.
+
+| Key | Name | Default Issue Type | Notes |
+|-----|------|--------------------|-------|
+| PROJ | My Project | Task | Primary project |
+| PROJ2 | Other Project | Bug | Secondary — used for cross-project references |
+
+## Default Project
+
+When the user doesn't specify a project key, use: **PROJ**
 
 ## Valid Components (per project)
 
+**Primary source:** `jira-w --components <KEY>` (live from Jira REST API).
+These sections serve as a **fallback/cache** when the API is unavailable.
+
 ### PROJ
 
-Components must match exactly (case-sensitive). The component field is **required** for
-all issues to support subsidy logging.
+Components must match exactly (case-sensitive).
 
 | Component | Description |
 |-----------|-------------|
@@ -25,6 +35,12 @@ all issues to support subsidy logging.
 | Frontend | Client-side code, UI components |
 | DevOps | CI/CD, infrastructure, deployment |
 | Documentation | Docs, READMEs, wikis |
+
+### PROJ2
+
+| Component | Description |
+|-----------|-------------|
+| Core | Core module |
 
 ## Issue Type Conventions
 
