@@ -63,7 +63,8 @@
       "Bash(cmd.exe //c \"C:\\\\Users\\\\piete\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\D--Prespective-GIT-Git-Agent-First-Configuration-agent-first-configuration\\\\f599e106-3917-4022-80e5-08f3e778022f\\\\scratchpad\\\\test-exit.cmd\")",
       "Bash(jira-w.cmd:*)",
       "Bash(echo:*)",
-      "Bash(cmd.exe //c \"jira-w --components NONEXIST\")"
+      "Bash(cmd.exe //c \"jira-w --components NONEXIST\")",
+      "Bash(cmd.exe //c:*)"
     ]
   },
   "enableAllProjectMcpServers": true,
