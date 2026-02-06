@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# jira-w — Wrapper for jira-cli that reads the API token from a secure file.
+# Install to ~/.local/bin/jira-w and ensure ~/.local/bin is on PATH.
+#
+# Token file: ~/.config/jira-skill/token
+# Permissions: chmod 600
+#
+# The token is injected into the environment ONLY for the jira child process
+# via exec. It never exists in the parent shell's environment.
+#
+# Custom subcommands:
+#   --components <PROJECT_KEY>   List project components via Jira REST API
+
+set -euo pipefail
+
+TOKEN_FILE="${HOME}/.config/jira-skill/token"
+
+if [[ ! -f "$TOKEN_FILE" ]]; then
+  echo "ERROR: Jira token file not found at ${TOKEN_FILE}" >&2
+  echo "" >&2
+  echo "Setup:" >&2
+  echo "  mkdir -p ~/.config/jira-skill" >&2
+  echo "  echo -n 'YOUR_API_TOKEN' > ~/.config/jira-skill/token" >&2
+  echo "  chmod 600 ~/.config/jira-skill/token" >&2
+  exit 1
+fi
+
+# Verify permissions (warn if too open, but don't block)
+if [[ "$(uname)" != "MINGW"* ]] && [[ "$(uname)" != "MSYS"* ]]; then
+  PERMS=$(stat -f "%Lp" "$TOKEN_FILE" 2>/dev/null || stat -c "%a" "$TOKEN_FILE" 2>/dev/null || echo "unknown")
+  if [[ "$PERMS" != "600" ]] && [[ "$PERMS" != "unknown" ]]; then
+    echo "WARNING: Token file permissions are ${PERMS}, expected 600. Run: chmod 600 ${TOKEN_FILE}" >&2
+  fi
+fi
+
+JIRA_API_TOKEN="$(cat "$TOKEN_FILE")"
+export JIRA_API_TOKEN
+
+# --- Custom subcommand: --components <PROJECT_KEY> ---
+if [[ "${1:-}" == "--components" ]]; then
+  PROJECT_KEY="${2:?Usage: jira-w --components <PROJECT_KEY>}"
+
+  # Locate jira-cli config (v1.7+ path first, then legacy)
+  JIRA_YML="${HOME}/.config/.jira/.config.yml"
+  if [[ ! -f "$JIRA_YML" ]]; then
+    JIRA_YML="${HOME}/.config/.jira.yml"
+  fi
+  if [[ ! -f "$JIRA_YML" ]]; then
+    echo "ERROR: jira-cli config not found. Checked:" >&2
+    echo "  ${HOME}/.config/.jira/.config.yml" >&2
+    echo "  ${HOME}/.config/.jira.yml" >&2
+    echo "Run 'jira init' first to configure jira-cli." >&2
+    exit 1
+  fi
+
+  # Parse server and login from .jira.yml
+  SERVER=$(grep '^server:' "$JIRA_YML" | sed 's/^server:[[:space:]]*//' | sed 's/[[:space:]]*$//')
+  LOGIN=$(grep '^login:' "$JIRA_YML" | sed 's/^login:[[:space:]]*//' | sed 's/[[:space:]]*$//')
+
+  if [[ -z "$SERVER" ]]; then
+    echo "ERROR: Could not parse 'server' from ${JIRA_YML}" >&2
+    exit 1
+  fi
+  if [[ -z "$LOGIN" ]]; then
+    echo "ERROR: Could not parse 'login' from ${JIRA_YML}" >&2
+    exit 1
+  fi
+
+  # Strip trailing slash from server URL
+  SERVER="${SERVER%/}"
+
+  # Call Jira REST API for project components
+  API_URL="${SERVER}/rest/api/3/project/${PROJECT_KEY}/components"
+  RESPONSE=$(curl -s -w "\n%{http_code}" -u "${LOGIN}:${JIRA_API_TOKEN}" \
+    -H "Accept: application/json" "$API_URL")
+
+  # Split response body and HTTP status code
+  HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+  BODY=$(echo "$RESPONSE" | sed '$d')
+
+  if [[ "$HTTP_CODE" -ge 400 ]]; then
+    echo "ERROR: Jira API returned HTTP ${HTTP_CODE}" >&2
+    # Try to extract error message from response
+    echo "$BODY" | python3 -c "
+import sys, json
+try:
+    data = json.load(sys.stdin)
+    for msg in data.get('errorMessages', []):
+        print(msg, file=sys.stderr)
+except: pass
+" 2>/dev/null || true
+    exit 1
+  fi
+
+  # Extract component names - try python3, fall back to jq
+  echo "$BODY" | python3 -c "
+import sys, json
+data = json.load(sys.stdin)
+for c in data:
+    print(c['name'])
+" 2>/dev/null || echo "$BODY" | jq -r '.[].name' 2>/dev/null
+
+  exit $?
+fi
+
+# --- Default: pass through to jira-cli ---
+exec jira "$@"

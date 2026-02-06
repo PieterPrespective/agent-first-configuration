@@ -1,0 +1,19 @@
+# Ignore mcpdata contents (databases, logs, etc.) but keep Embranch manifests
+mcpdata/*
+!mcpdata/PSKD/
+mcpdata/PSKD/*
+!mcpdata/PSKD/.embranch/
+mcpdata/PSKD/.embranch/*
+!mcpdata/PSKD/.embranch/state.json
+!mcpdata/PSDD/
+mcpdata/PSDD/*
+!mcpdata/PSDD/.embranch/
+mcpdata/PSDD/.embranch/*
+!mcpdata/PSDD/.embranch/state.json
+
+# Windows reserved device names (created accidentally)
+nul
+
+# Log files
+dev-diary-agent-log.txt
+prespective-knowledge-agent-log.txt
