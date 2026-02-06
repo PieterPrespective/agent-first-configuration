@@ -1,6 +1,6 @@
 # Agent-First Configuration
 
-A starter repository that gives [Claude Code](https://docs.anthropic.com/en/docs/claude-code) three ready-to-use skills: a **Development Diary**, a **Knowledge Base**, and **Jira issue management**. Once set up, you interact with all three through natural-language slash commands inside Claude Code -- no coding required.
+A starter repository that gives [Claude Code](https://docs.anthropic.com/en/docs/claude-code) four ready-to-use skills: a **Development Diary**, a **Knowledge Base**, **Jira issue management**, and **Issue Management** (activity lifecycle). Once set up, you interact with all four through natural-language slash commands inside Claude Code -- no coding required.
 
 ---
 
@@ -67,6 +67,25 @@ Create, search, and update Jira Cloud issues without leaving Claude Code. Uses a
 /jira-query open bugs in ELOM
 /jira-update ELOM-42 add comment: Fixed in commit abc123
 ```
+
+### 4. Issue Management (`/issue-plan`, `/issue-track`, `/issue-complete`)
+
+Manage the full lifecycle of development activities: plan new work, track issues discovered along the way, and generate completion reports. Integrates with the Jira skill for issue creation and the Dev Diary for automatic logging.
+
+**What it does:**
+- **Plan activities** (`/issue-plan`) -- create structured assignment or research plans with Jira integration. A dedicated sub-agent resolves an issue ID (new Jira issue, existing issue, or custom ID), generates plan documents from templates, and initializes an issue tracking log. Plans are stored in `Prompts/{issueID}/`.
+- **Track discovered issues** (`/issue-track`) -- when you find something unrelated to current work, log it immediately. For Jira projects, a new task is created automatically with full context (branch, commit, description). For custom IDs, the issue is appended to a local tracking file.
+- **Complete activities** (`/issue-complete`) -- generate a completion report summarizing what was accomplished, files changed, git state, new issues created, and deviations from the plan. For Jira issues, a completion comment is added and the issue can be transitioned to Done.
+
+**Example commands:**
+```
+/issue-plan Create a logging utility for the auth module
+/issue-plan path/to/existing-outline.md
+/issue-track Config parser doesn't handle unicode filenames
+/issue-complete ELOM-19
+```
+
+**Architecture:** `/issue-plan` uses a dedicated sub-agent (sonnet model) for the heavyweight plan creation workflow (Jira API calls, user interaction, multi-file generation). `/issue-track` and `/issue-complete` run inline in the main agent context for speed and because they need access to the current session state.
 
 ---
 
@@ -137,11 +156,14 @@ On first run, the databases will be empty. The agents create their collections a
 ```
 You (in Claude Code)
   |
-  |-- /devdiary ...   -->  Dev Diary Agent  -->  Embranch (psdd)  -->  ChromaDB + Dolt
-  |-- /knowledge ...  -->  Knowledge Agent  -->  Embranch (pskd)  -->  ChromaDB + Dolt
-  |-- /jira-create    -->  Jira Agent       -->  jira-w wrapper   -->  Jira Cloud API
-  |-- /jira-query     -->  Jira Reader      -->  jira-w wrapper   -->  Jira Cloud API
-  |-- /jira-update    -->  Jira Agent       -->  jira-w wrapper   -->  Jira Cloud API
+  |-- /devdiary ...    -->  Dev Diary Agent   -->  Embranch (psdd)  -->  ChromaDB + Dolt
+  |-- /knowledge ...   -->  Knowledge Agent   -->  Embranch (pskd)  -->  ChromaDB + Dolt
+  |-- /jira-create     -->  Jira Agent        -->  jira-w wrapper   -->  Jira Cloud API
+  |-- /jira-query      -->  Jira Reader       -->  jira-w wrapper   -->  Jira Cloud API
+  |-- /jira-update     -->  Jira Agent        -->  jira-w wrapper   -->  Jira Cloud API
+  |-- /issue-plan      -->  Issue Planner     -->  jira-w + git     -->  Prompts/{issueID}/
+  |-- /issue-track     -->  (inline)          -->  jira-w + files   -->  Prompts/{issueID}/
+  |-- /issue-complete   -->  (inline)          -->  git + files      -->  Prompts/{issueID}/
 ```
 
 - **Embranch** is an MCP server that combines ChromaDB (a vector database for semantic search) with Dolt (version control for the data). This means your diary and knowledge entries are searchable by meaning, not just keywords, and every change is tracked with full history.
@@ -160,13 +182,17 @@ You (in Claude Code)
 │   │   ├── dev-diary-agent.md              # Dev Diary sub-agent instructions
 │   │   ├── prespective-knowledge-agent.md  # Knowledge sub-agent instructions
 │   │   ├── jira.md                         # Jira write agent (create/update)
-│   │   └── jira-reader.md                  # Jira read-only agent (queries)
+│   │   ├── jira-reader.md                  # Jira read-only agent (queries)
+│   │   └── issue-planner.md               # Issue plan creation agent
 │   ├── commands/
 │   │   ├── devdiary.md                     # /devdiary skill definition
 │   │   ├── knowledge.md                    # /knowledge skill definition
 │   │   ├── jira-create.md                  # /jira-create skill definition
 │   │   ├── jira-query.md                   # /jira-query skill definition
-│   │   └── jira-update.md                  # /jira-update skill definition
+│   │   ├── jira-update.md                  # /jira-update skill definition
+│   │   ├── issue-plan.md                   # /issue-plan skill definition
+│   │   ├── issue-track.md                  # /issue-track skill definition
+│   │   └── issue-complete.md              # /issue-complete skill definition
 │   ├── hooks/
 │   │   ├── validate-psdd-action.js         # Pre-operation validation (diary)
 │   │   ├── validate-pskd-action.js         # Pre-operation validation (knowledge)
@@ -189,6 +215,13 @@ You (in Claude Code)
 │       ├── jira-w                          # macOS/Linux wrapper (reference copy)
 │       ├── post-commit-jira.cmd            # Git post-commit hook (Windows)
 │       └── post-commit-jira.sh             # Git post-commit hook (macOS/Linux)
+├── issue-manage/
+│   ├── SKILL.md                            # Issue management skill documentation
+│   └── templates/
+│       ├── assignment-plan.md              # Template for assignment/task plans
+│       ├── research-plan.md                # Template for research plans
+│       ├── new-issues-log.md               # Template for tracking discovered issues
+│       └── completion-report.md            # Template for completion reports
 ├── mcpdata/                                # Runtime data (gitignored, except manifests)
 │   ├── PSDD/                               # Dev diary database
 │   │   └── .embranch/state.json            # Diary state manifest (tracked in git)
