@@ -90,6 +90,11 @@ jira-w issue edit <ISSUE-KEY> -b"<New description>" --no-input
 jira-w issue comment add <ISSUE-KEY> -b"<Comment body>"
 ```
 
+**Warning:** On Windows, multiline comment bodies get truncated during bash-to-cmd
+translation. Content after the first newline may be silently lost. Always flatten
+comments to a single line (use periods/semicolons as separators instead of newlines),
+or write the comment body to a temp `.cmd` file and execute that.
+
 ### List Project Components
 
 ```bash

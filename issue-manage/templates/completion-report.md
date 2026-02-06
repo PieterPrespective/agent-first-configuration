@@ -16,6 +16,7 @@
 
 ## Git Information
 
+- **Repository:** {remote URL}
 - **Branch:** {branch}
 - **Final Commit:** {commit hash}
 - **Commit Message:** {message}
